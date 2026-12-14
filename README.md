@@ -99,3 +99,4 @@ Needs accounts or decisions from the business:
 
 Not built yet: live delivery tracking, calls, multiple branches, staff accounts, combo and timed
 offers, loyalty and referrals, GST tax invoices, warranty cards, phone support tools, AI and AR features.
+# Furniture
