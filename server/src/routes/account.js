@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { isValidObjectId } from 'mongoose';
 import { Dealer, Order, Product, User } from '../models.js';
 import { RETURN_DAYS, moveOrder } from '../orders.js';
+import { issueOtp, useOtp } from '../otp.js';
 import { HttpError, notifyDealer, requireAuth, signToken, text, today } from '../util.js';
 import { liveProducts } from './catalog.js';
 
@@ -20,20 +21,50 @@ async function publicUser(u) {
   };
 }
 
+const readEmail = (body) => {
+  const email = text(body?.email, 120).toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) throw new HttpError(400, 'Enter a valid email');
+  return email;
+};
+const readPassword = (body) => {
+  const password = typeof body?.password === 'string' ? body.password : '';
+  if (password.length < 8 || password.length > 72) throw new HttpError(400, 'Password must be 8 to 72 characters');
+  return password;
+};
+
 export function authRoutes() {
   const router = Router();
-  const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, message: { error: 'Too many attempts, try again later' } });
+  const authLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: Number(process.env.AUTH_RATE_LIMIT || 40),
+    message: { error: 'Too many attempts, try again later' },
+  });
+  const signedIn = async (res, user, status = 200) => {
+    if (user.blocked) throw new HttpError(403, 'This account is blocked. Contact support.');
+    res.status(status).json({ token: signToken(user), user: await publicUser(user) });
+  };
+
+  router.post('/auth/otp', authLimit, async (req, res) => {
+    const email = readEmail(req.body);
+    const purpose = text(req.body?.purpose, 10);
+    if (!['register', 'login', 'reset'].includes(purpose)) throw new HttpError(400, 'Unknown request');
+    const exists = Boolean(await User.exists({ email }));
+    if (purpose === 'register' && exists) throw new HttpError(409, 'That email is already registered');
+    // Sign-in and reset answer the same way whether or not the account exists.
+    res.json(await issueOtp(email, purpose, purpose === 'register' || exists));
+  });
 
   router.post('/auth/register', authLimit, async (req, res) => {
     const name = text(req.body?.name, 80);
-    const email = text(req.body?.email, 120).toLowerCase();
-    const phone = text(req.body?.phone, 15);
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    if (!name || !/^\S+@\S+\.\S+$/.test(email)) throw new HttpError(400, 'Enter your name and a valid email');
-    if (password.length < 8 || password.length > 72) throw new HttpError(400, 'Password must be 8 to 72 characters');
+    if (!name) throw new HttpError(400, 'Enter your name');
+    const email = readEmail(req.body);
+    const password = readPassword(req.body);
     if (await User.exists({ email })) throw new HttpError(409, 'That email is already registered');
-    const user = await User.create({ name, email, phone, passwordHash: await bcrypt.hash(password, 10) });
-    res.status(201).json({ token: signToken(user), user: await publicUser(user) });
+    await useOtp(email, 'register', text(req.body?.code, 6));
+    const user = await User.create({
+      name, email, phone: text(req.body?.phone, 15), emailVerified: true, passwordHash: await bcrypt.hash(password, 10),
+    });
+    await signedIn(res, user, 201);
   });
 
   router.post('/auth/login', authLimit, async (req, res) => {
@@ -41,8 +72,28 @@ export function authRoutes() {
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const user = await User.findOne({ email });
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) throw new HttpError(401, 'Wrong email or password');
-    if (user.blocked) throw new HttpError(403, 'This account is blocked. Contact support.');
-    res.json({ token: signToken(user), user: await publicUser(user) });
+    await signedIn(res, user);
+  });
+
+  router.post('/auth/login-code', authLimit, async (req, res) => {
+    const email = readEmail(req.body);
+    await useOtp(email, 'login', text(req.body?.code, 6));
+    const user = await User.findOneAndUpdate({ email }, { emailVerified: true }, { returnDocument: 'after' });
+    if (!user) throw new HttpError(400, 'That code is wrong or has expired');
+    await signedIn(res, user);
+  });
+
+  router.post('/auth/reset', authLimit, async (req, res) => {
+    const email = readEmail(req.body);
+    const password = readPassword(req.body);
+    await useOtp(email, 'reset', text(req.body?.code, 6));
+    const user = await User.findOneAndUpdate(
+      { email },
+      { passwordHash: await bcrypt.hash(password, 10), passwordChangedAt: new Date(), emailVerified: true },
+      { returnDocument: 'after' },
+    );
+    if (!user) throw new HttpError(400, 'That code is wrong or has expired');
+    await signedIn(res, user);
   });
 
   return router;

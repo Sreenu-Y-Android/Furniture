@@ -4,6 +4,10 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 
 process.env.JWT_SECRET = 'test-secret';
+process.env.AUTH_RATE_LIMIT = '1000';
+
+const inbox = []; // emails the app tried to send
+const lastCode = (to) => inbox.findLast((m) => m.to === to)?.text.match(/\b\d{6}\b/)[0];
 
 let mongo;
 let server;
@@ -14,6 +18,8 @@ before(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri(), { dbName: 'test' });
   const { createApp } = await import('../src/app.js');
+  const { setMailSender } = await import('../src/mail.js');
+  setMailSender(async (mail) => inbox.push(mail));
   const { seed } = await import('../src/seed-data.js');
   const { seedDemoAccounts } = await import('../src/demo.js');
   await mongoose.syncIndexes();
@@ -43,7 +49,11 @@ const ok = async (...args) => {
   return res.data;
 };
 const login = async (email) => (await ok('/auth/login', { body: { email, password: 'demo12345' } })).token;
-const register = async (email) => (await ok('/auth/register', { body: { name: 'Test', email, password: 'password123' } })).token;
+const sendCode = (email, purpose) => ok('/auth/otp', { body: { email, purpose } });
+const register = async (email) => {
+  await sendCode(email, 'register');
+  return (await ok('/auth/register', { body: { name: 'Test', email, password: 'password123', code: lastCode(email) } })).token;
+};
 const product = async (slug) => (await ok('/products')).find((p) => p.slug === slug);
 const address = { name: 'Test', phone: '9876543210', line: '1 Street', city: 'Hyderabad', state: 'Telangana', pincode: '500029' };
 const application = {
@@ -59,6 +69,40 @@ test('sign in as each role', async () => {
   assert.equal((await call('/admin/summary', { token: t.customer })).status, 403);
   assert.equal((await call('/dealer/orders', { token: t.customer })).status, 403);
   assert.equal((await call('/admin/summary')).status, 401);
+});
+
+test('registration needs the emailed code, which works once and limits guesses', async () => {
+  const email = 'otp@example.com';
+  const join = (code) => call('/auth/register', { body: { name: 'O', email, password: 'password123', code } });
+  assert.equal((await join('123456')).status, 400);
+  const sent = await sendCode(email, 'register');
+  assert.equal(sent.devCode, undefined);
+  const code = lastCode(email);
+  assert.equal((await call('/auth/otp', { body: { email, purpose: 'register' } })).status, 429);
+  const wrong = code === '000000' ? '111111' : '000000';
+  for (let i = 0; i < 5; i += 1) assert.equal((await join(wrong)).status, 400);
+  assert.equal((await join(code)).status, 400); // locked after five wrong tries
+});
+
+test('sign in by code, and reset the password', async () => {
+  const email = 'customer@example.com';
+  await sendCode(email, 'login');
+  const code = lastCode(email);
+  assert.equal((await call('/auth/reset', { body: { email, password: 'newpassword1', code } })).status, 400); // wrong purpose
+  await ok('/auth/login-code', { body: { email, code } });
+  assert.equal((await call('/auth/login-code', { body: { email, code } })).status, 400); // single use
+
+  const before = inbox.length;
+  assert.deepEqual(await sendCode('nobody@example.com', 'login'), { sent: true });
+  assert.equal(inbox.length, before);
+
+  await new Promise((r) => setTimeout(r, 1100)); // tokens are stamped to the second
+  await sendCode(email, 'reset');
+  const { token } = await ok('/auth/reset', { body: { email, password: 'newpassword1', code: lastCode(email) } });
+  assert.equal((await call('/auth/me', { token: t.customer })).status, 401);
+  assert.equal((await call('/auth/login', { body: { email, password: 'password123' } })).status, 401);
+  await ok('/auth/login', { body: { email, password: 'newpassword1' } });
+  t.customer = token;
 });
 
 test('a mixed cart becomes one order per dealer', async () => {

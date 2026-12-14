@@ -275,3 +275,5 @@ textarea { margin: 8px 0; }
 [data-theme='dark'] .logo { fill: #6fce7f; }
 [data-theme='dark'] .product-card .thumb, [data-theme='dark'] .gallery img { background: #f7f7f5; border-radius: 8px; }
 [data-theme='dark'] .slide > div { background: linear-gradient(90deg, #f6eddc 0%, #f6eddc 38%, #f6eddc00 56%); color: #101312; }
+
+.form input.otp { text-align: center; font-size: 24px; font-weight: 700; letter-spacing: 10px; }

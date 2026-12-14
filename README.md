@@ -19,6 +19,20 @@ Open http://localhost:5173. Local demo sign-ins (password `demo12345`):
 
 Create a customer account from the Profile tab. These demo accounts are never created on Atlas.
 
+## Email codes (OTP)
+
+Registration, sign-in by code and password reset use a 6-digit code (valid 10 minutes, 5 tries,
+resend after 60 seconds). Until email is configured, local mode shows the code on screen.
+
+To send real email, add one provider to `server/.env` and restart:
+
+- **Brevo** (free 300 a day, works where mail ports are blocked): create an account at brevo.com, verify a
+  sender address, create an API key, then set `BREVO_API_KEY` and `MAIL_FROM` (the verified address).
+- **SMTP:** set `SMTP_USER` and `SMTP_PASS` (for Gmail, an app password). Needs port 465 open.
+
+Check it with `npm run test-email -- you@example.com`. Outside local mode, codes are not issued
+until a provider is configured.
+
 ## Use MongoDB Atlas
 
 The connection string is in `server/.env`. Atlas needs outbound port **27017**, and your IP must be in
@@ -64,7 +78,7 @@ npm test            # API tests on a temporary database
 Needs accounts or decisions from the business:
 
 - Online payments, EMI and automatic dealer payouts (a payment provider such as Razorpay)
-- SMS/email verification, password reset, push and WhatsApp messages
+- An email provider for the codes (above), SMS verification, push and WhatsApp messages
 - Native Android and iOS apps, hosting and a domain
 - Real dealer data and photos (current images are cropped from the design mockup)
 - Legal pages: terms, privacy policy, return and refund policy

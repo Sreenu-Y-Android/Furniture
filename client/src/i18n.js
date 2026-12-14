@@ -44,6 +44,11 @@ const words = {
   'Proceed to Checkout': ['చెక్అవుట్‌కు వెళ్ళండి', 'चेकआउट करें'],
   'Place Order': ['ఆర్డర్ చేయండి', 'ऑर्डर करें'],
   'Sign in': ['సైన్ ఇన్', 'साइन इन'],
+  'Sign in with a code': ['కోడ్‌తో సైన్ ఇన్', 'कोड से साइन इन'],
+  'Create your free account': ['ఉచిత ఖాతా సృష్టించండి', 'मुफ़्त खाता बनाएँ'],
+  'Reset password': ['పాస్‌వర్డ్ మార్చండి', 'पासवर्ड बदलें'],
+  'Send code': ['కోడ్ పంపండి', 'कोड भेजें'],
+  'Verify': ['ధృవీకరించు', 'सत्यापित करें'],
 };
 
 export const translate = (lang, text) => words[text]?.[{ te: 0, hi: 1 }[lang]] ?? text;

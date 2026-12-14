@@ -18,39 +18,103 @@ export function Wishlist() {
   );
 }
 
+const TITLES = { password: 'Sign in', code: 'Sign in with a code', register: 'Create your free account', reset: 'Reset password' };
+const PURPOSE = { code: 'login', register: 'register', reset: 'reset' };
+
+// Password sign-in, or an emailed 6-digit code for sign-in, registration and reset.
 function AuthForm() {
-  const { login } = useStore();
-  const [mode, setMode] = useState('login');
+  const { login, t } = useStore();
+  const [mode, setMode] = useState('password');
+  const [form, setForm] = useState({ name: '', phone: '', email: '', password: '' });
+  const [sent, setSent] = useState(null); // set once a code has been requested
+  const [code, setCode] = useState('');
+  const [wait, setWait] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const submit = async (e) => {
-    e.preventDefault();
+
+  useEffect(() => {
+    if (!wait) return undefined;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
+  const change = (next) => { setMode(next); setSent(null); setCode(''); setError(''); };
+
+  const run = async (work) => {
     setBusy(true);
     setError('');
     try {
-      login(await api(`/auth/${mode}`, { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }));
+      await work();
     } catch (err) {
       setError(err.message);
-      setBusy(false);
     }
+    setBusy(false);
   };
+
+  const sendCode = () => run(async () => {
+    setSent(await api('/auth/otp', { method: 'POST', body: { email: form.email, purpose: PURPOSE[mode] } }));
+    setCode('');
+    setWait(60);
+  });
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (mode !== 'password' && !sent) return sendCode();
+    const path = { password: 'login', code: 'login-code', register: 'register', reset: 'reset' }[mode];
+    return run(async () => login(await api(`/auth/${path}`, { method: 'POST', body: { ...form, code } })));
+  };
+
+  const field = (name, label, extra) => (
+    <input
+      name={name} value={form[name]} placeholder={label} aria-label={label}
+      onChange={(e) => setForm({ ...form, [name]: e.target.value })} {...extra}
+    />
+  );
+  const link = (next, label) => <button type="button" className="link" onClick={() => change(next)}>{label}</button>;
+
   return (
     <form className="form pad" onSubmit={submit}>
-      <h2>{mode === 'login' ? 'Sign in' : 'Create your free account'}</h2>
+      <h2>{t(TITLES[mode])}</h2>
       <p className="muted">You can browse as a guest. An account is needed to order.</p>
-      {mode === 'register' && (
+      {!sent ? (
         <>
-          <input name="name" required placeholder="Full name" autoComplete="name" aria-label="Full name" />
-          <input name="phone" inputMode="numeric" placeholder="Mobile number (optional)" autoComplete="tel" aria-label="Mobile number" />
+          {mode === 'register' && (
+            <>
+              {field('name', 'Full name', { required: true, autoComplete: 'name' })}
+              {field('phone', 'Mobile number (optional)', { inputMode: 'numeric', autoComplete: 'tel' })}
+            </>
+          )}
+          {field('email', 'Email', { type: 'email', required: true, autoComplete: 'email' })}
+          {mode !== 'code' && field('password', mode === 'reset' ? 'New password (8+ characters)' : 'Password (8+ characters)', {
+            type: 'password', required: true, minLength: 8, autoComplete: mode === 'password' ? 'current-password' : 'new-password',
+          })}
+        </>
+      ) : (
+        <>
+          <p>{mode === 'register' ? 'We emailed a 6-digit code to ' : 'If an account exists, we emailed a 6-digit code to '}<b>{form.email}</b>.</p>
+          {sent.devCode && <p className="card">Email is not set up yet (local mode). Your code is <b>{sent.devCode}</b>.</p>}
+          <input
+            name="code" className="otp" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            required pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="••••••" aria-label="6-digit code"
+          />
         </>
       )}
-      <input name="email" type="email" required placeholder="Email" autoComplete="email" aria-label="Email" />
-      <input name="password" type="password" required minLength={8} placeholder="Password (8+ characters)" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} aria-label="Password" />
       {error && <p className="red" role="alert">{error}</p>}
-      <button className="btn wide" disabled={busy}>{mode === 'login' ? 'Sign in' : 'Create account'}</button>
-      <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
-        {mode === 'login' ? 'New here? Create an account' : 'Already registered? Sign in'}
+      <button className="btn wide" disabled={busy}>
+        {sent ? t('Verify') : mode === 'password' ? t('Sign in') : t('Send code')}
       </button>
+      {sent ? (
+        <>
+          <button type="button" className="link" disabled={busy || wait > 0} onClick={sendCode}>{wait > 0 ? `Resend code in ${wait}s` : 'Resend code'}</button>
+          <button type="button" className="link" onClick={() => { setSent(null); setError(''); }}>Change email or details</button>
+        </>
+      ) : (
+        <>
+          {mode === 'password' && link('code', 'Email me a code instead')}
+          {mode === 'password' && link('reset', 'Forgot password?')}
+          {mode === 'password' ? link('register', 'New here? Create an account') : link('password', 'Back to sign in')}
+        </>
+      )}
     </form>
   );
 }

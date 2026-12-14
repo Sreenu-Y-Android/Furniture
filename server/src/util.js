@@ -48,14 +48,16 @@ export const signToken = (user) => jwt.sign({ sub: String(user._id) }, process.e
 
 // The user is re-read on every request so blocking and role changes apply at once.
 export async function requireAuth(req, res, next) {
-  let id;
+  let token;
   try {
-    id = jwt.verify(req.headers.authorization?.replace(/^Bearer /, ''), process.env.JWT_SECRET).sub;
+    token = jwt.verify(req.headers.authorization?.replace(/^Bearer /, ''), process.env.JWT_SECRET);
   } catch {
     throw new HttpError(401, 'Please sign in to continue');
   }
-  const user = await User.findById(id);
-  if (!user || user.blocked) throw new HttpError(401, 'Please sign in to continue');
+  const user = await User.findById(token.sub);
+  // A password reset signs out older sessions.
+  const stale = user?.passwordChangedAt && token.iat < Math.floor(user.passwordChangedAt / 1000);
+  if (!user || user.blocked || stale) throw new HttpError(401, 'Please sign in to continue');
   req.user = user;
   req.userId = String(user._id);
   next();

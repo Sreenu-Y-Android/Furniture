@@ -6,6 +6,7 @@ import { admin } from './routes/admin.js';
 import { catalog } from './routes/catalog.js';
 import { dealer } from './routes/dealer.js';
 import { engage } from './routes/engage.js';
+import { HttpError } from './util.js';
 
 export function createApp() {
   const app = express();
@@ -29,7 +30,8 @@ export function createApp() {
     }
     if (err.code === 11000) { status = 409; message = 'That already exists'; }
     if (status >= 500) console.error(err);
-    res.status(status).json({ error: status >= 500 ? 'Something went wrong' : message });
+    // Only messages we wrote ourselves are shown for server errors.
+    res.status(status).json({ error: status >= 500 && !(err instanceof HttpError) ? 'Something went wrong' : message });
   });
   return app;
 }

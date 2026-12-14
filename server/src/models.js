@@ -70,8 +70,25 @@ export const User = model('User', new Schema({
   passwordHash: { type: String, required: true },
   role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
   blocked: { type: Boolean, default: false },
+  emailVerified: { type: Boolean, default: false },
+  passwordChangedAt: Date, // sign-ins issued before this stop working
   wishlist: [ref('Product')],
 }, timed));
+
+// One pending email code per address and purpose.
+const otpSchema = new Schema({
+  email: { type: String, required: true },
+  purpose: { type: String, enum: ['register', 'login', 'reset'], required: true },
+  codeHash: { type: String, required: true },
+  expiresAt: Date,
+  sentAt: Date,
+  windowStart: Date,
+  sends: Number,
+  tries: Number,
+  purgeAt: { type: Date, expires: 0 },
+});
+otpSchema.index({ email: 1, purpose: 1 }, { unique: true });
+export const Otp = model('Otp', otpSchema);
 
 // One order per dealer: a mixed cart is split at checkout.
 export const Order = model('Order', new Schema({

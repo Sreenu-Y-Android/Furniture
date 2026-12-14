@@ -9,7 +9,8 @@
     "build": "npm run build --prefix client",
     "start": "npm start --prefix server",
     "test": "npm test --prefix server",
-    "create-admin": "npm run create-admin --prefix server --"
+    "create-admin": "npm run create-admin --prefix server --",
+    "test-email": "npm run test-email --prefix server --"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
