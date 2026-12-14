@@ -72,6 +72,7 @@ export const User = model('User', new Schema({
   blocked: { type: Boolean, default: false },
   emailVerified: { type: Boolean, default: false },
   passwordChangedAt: Date, // sign-ins issued before this stop working
+  pushTokens: { type: [String], select: false }, // one per browser or phone
   wishlist: [ref('Product')],
 }, timed));
 

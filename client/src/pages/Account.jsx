@@ -2,6 +2,7 @@ import { CalendarDays, ChevronRight, GitCompare, LayoutDashboard, MessageSquare,
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../api.js';
+import { PushToggle } from '../push.jsx';
 import { useStore } from '../store.jsx';
 import { Empty, ProductCard, SectionHead, Status, TopBar } from '../ui.jsx';
 
@@ -159,6 +160,7 @@ export function Profile() {
           </div>
         </div>
       ) : <AuthForm />}
+      {user && <PushToggle />}
       <nav className="menu">
         {links.map(([to, Icon, label]) => <Link key={to} to={to}><Icon size={18} /><span>{label}</span><ChevronRight size={16} /></Link>)}
       </nav>

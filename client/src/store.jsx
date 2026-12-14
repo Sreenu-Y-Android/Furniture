@@ -58,6 +58,12 @@ export function StoreProvider({ children }) {
   }, [toast]);
 
   const logout = useCallback(() => {
+    // Stop this device receiving the account's notifications.
+    const device = localStorage.getItem('fh.push');
+    if (device) {
+      api('/push/token', { method: 'DELETE', body: { token: device } }).catch(() => {});
+      localStorage.removeItem('fh.push');
+    }
     localStorage.removeItem('fh.token');
     setUser(null);
     setWishlist([]);

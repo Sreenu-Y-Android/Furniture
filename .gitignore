@@ -4,3 +4,5 @@ dist/
 .env
 server/.data/
 .DS_Store
+*firebase-service-account*.json
+*firebase-adminsdk*.json

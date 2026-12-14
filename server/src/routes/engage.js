@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import express, { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { isValidObjectId } from 'mongoose';
-import { Appointment, Category, CustomRequest, Dealer, Image, Notification, Order, Product, Review, Thread } from '../models.js';
+import { Appointment, Category, CustomRequest, Dealer, Image, Notification, Order, Product, Review, Thread, User } from '../models.js';
+import { webPushConfig } from '../push.js';
 import { HttpError, notify, notifyDealer, requireAuth, text, today } from '../util.js';
 import { liveProducts } from './catalog.js';
 
@@ -167,6 +168,24 @@ engage.get('/notifications', requireAuth, async (req, res) => {
 
 engage.post('/notifications/read', requireAuth, async (req, res) => {
   await Notification.updateMany({ user: req.userId, read: false }, { read: true });
+  res.json({ ok: true });
+});
+
+/* ---------- Push notification devices ---------- */
+
+engage.get('/push/config', (req, res) => res.json(webPushConfig() || {}));
+
+engage.post('/push/token', requireAuth, async (req, res) => {
+  const token = text(req.body?.token, 4096);
+  if (token.length < 20) throw new HttpError(400, 'Invalid device');
+  // A browser belongs to whoever signed in on it last; keep the newest five per user.
+  await User.updateMany({ pushTokens: token }, { $pull: { pushTokens: token } });
+  await User.updateOne({ _id: req.userId }, { $push: { pushTokens: { $each: [token], $slice: -5 } } });
+  res.status(201).json({ ok: true });
+});
+
+engage.delete('/push/token', requireAuth, async (req, res) => {
+  await User.updateOne({ _id: req.userId }, { $pull: { pushTokens: text(req.body?.token, 4096) } });
   res.json({ ok: true });
 });
 

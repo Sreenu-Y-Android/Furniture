@@ -33,6 +33,19 @@ To send real email, add one provider to `server/.env` and restart:
 Check it with `npm run test-email -- you@example.com`. Outside local mode, codes are not issued
 until a provider is configured.
 
+## Push notifications (Firebase)
+
+Order updates, dealer replies, price drops and restocks are pushed to devices once these are set:
+
+1. In the Firebase console, add a **Web app** to a project and put its config in `server/.env` as one line of
+   JSON: `FIREBASE_WEB_CONFIG={"apiKey":"…","projectId":"…","messagingSenderId":"…","appId":"…"}`
+2. Project settings → Cloud Messaging → Web Push certificates: set `FIREBASE_VAPID_KEY`.
+3. Project settings → Service accounts → Generate new private key: save it as
+   `server/firebase-service-account.json` (secret, ignored by git).
+
+Restart, sign in, and use **Profile → Turn on push notifications**. Works on `localhost` and HTTPS sites;
+on iPhone the app must first be added to the Home Screen.
+
 ## Use MongoDB Atlas
 
 The connection string is in `server/.env`. Atlas needs outbound port **27017**, and your IP must be in
@@ -78,7 +91,7 @@ npm test            # API tests on a temporary database
 Needs accounts or decisions from the business:
 
 - Online payments, EMI and automatic dealer payouts (a payment provider such as Razorpay)
-- An email provider for the codes (above), SMS verification, push and WhatsApp messages
+- An email provider for the codes (above), SMS verification and WhatsApp messages
 - Native Android and iOS apps, hosting and a domain
 - Real dealer data and photos (current images are cropped from the design mockup)
 - Legal pages: terms, privacy policy, return and refund policy

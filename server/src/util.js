@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { Dealer, Notification, User } from './models.js';
+import { push } from './push.js';
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -77,7 +78,9 @@ export async function requireDealer(req, res, next) {
 
 export async function notify(userIds, title, body, link) {
   const ids = [userIds].flat().filter(Boolean);
-  if (ids.length) await Notification.insertMany(ids.map((user) => ({ user, title, body, link })));
+  if (!ids.length) return;
+  await Notification.insertMany(ids.map((user) => ({ user, title, body, link })));
+  push(ids, title, body, link); // not awaited: never slows the request
 }
 
 export async function notifyDealer(dealerId, title, body, link = '/dealer') {

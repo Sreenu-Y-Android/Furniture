@@ -235,6 +235,26 @@ test('quotes stay private and contact is shared only with the chosen dealer', as
   assert.equal(seen.phone, '9876543210');
 });
 
+test('notifications are pushed to the right devices, and dead ones are dropped', async () => {
+  const sent = [];
+  const { setPushSender } = await import('../src/push.js');
+  setPushSender(async (message) => {
+    sent.push(message);
+    return { responses: message.tokens.map((token) => (token.startsWith('dead') ? { error: { code: 'messaging/registration-token-not-registered' } } : {})) };
+  });
+  const phone = 'phone-token-0000000000';
+  await ok('/push/token', { token: t.dealer, body: { token: phone } });
+  await ok('/push/token', { token: t.customer, body: { token: 'dead-token-00000000000' } });
+  await ok('/push/token', { token: t.customer, body: { token: 'live-token-00000000000' } });
+  const { id } = await ok('/threads', { token: t.customer, body: { productId: t.sofa._id, message: 'Hello' } });
+  await ok(`/threads/${id}/messages`, { token: t.dealer, body: { message: 'Hi there' } });
+  await new Promise((r) => setTimeout(r, 300)); // pushes are not awaited
+  assert.deepEqual(sent.find((m) => m.data.title === 'New enquiry').tokens, [phone]);
+  assert.equal(sent.find((m) => m.data.title === 'Dealer replied').data.link, `/chat/${id}`);
+  const saved = await mongoose.connection.collection('users').findOne({ email: 'customer@example.com' });
+  assert.deepEqual(saved.pushTokens, ['live-token-00000000000']);
+});
+
 test('blocking a user takes effect immediately', async () => {
   const user = (await ok('/admin/users', { token: t.admin })).find((u) => u.email === 'other@example.com');
   await ok(`/admin/users/${user._id}`, { token: t.admin, body: { blocked: true } });
