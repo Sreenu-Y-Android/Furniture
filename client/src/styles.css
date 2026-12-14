@@ -277,3 +277,10 @@ textarea { margin: 8px 0; }
 [data-theme='dark'] .slide > div { background: linear-gradient(90deg, #f6eddc 0%, #f6eddc 38%, #f6eddc00 56%); color: #101312; }
 
 .form input.otp { text-align: center; font-size: 24px; font-weight: 700; letter-spacing: 10px; }
+
+/* Sign-up: customer or dealer */
+.choice { display: flex; gap: 8px; border: 0; }
+.choice legend { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.form .choice label { flex: 1; flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 10px; border: 1px solid #d5d7d3; border-radius: 10px; font-size: 14px; cursor: pointer; }
+.form .choice label.on { border-color: var(--green); color: var(--green); }
+.form .choice input { width: auto; accent-color: var(--green); }

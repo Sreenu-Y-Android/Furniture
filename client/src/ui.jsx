@@ -1,16 +1,20 @@
-import { ArrowLeft, Box, ChevronRight, Heart, Home, LayoutGrid, Mic, Search, ShoppingCart, Star, User } from 'lucide-react';
+import { ArrowLeft, Bell, Box, ChevronRight, Heart, Home, LayoutDashboard, LayoutGrid, Mic, Search, ShoppingCart, Star, User } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { discount, inr } from './api.js';
-import { useStore } from './store.jsx';
+import { HOME, useStore } from './store.jsx';
 
 export function BottomNav() {
-  const { t } = useStore();
-  const items = [
+  const { t, role } = useStore();
+  const items = role === 'customer' ? [
     ['/', Home, 'Home'],
     ['/categories', LayoutGrid, 'Categories'],
     ['/wishlist', Heart, 'Wishlist'],
     ['/orders', Box, 'Orders'],
+    ['/profile', User, 'Profile'],
+  ] : [
+    [HOME[role], LayoutDashboard, 'Dashboard'],
+    ['/notifications', Bell, 'Notifications'],
     ['/profile', User, 'Profile'],
   ];
   return (
@@ -26,7 +30,9 @@ export function BottomNav() {
 }
 
 export function CartButton() {
-  const count = useStore().cart.reduce((n, i) => n + i.qty, 0);
+  const { cart, isCustomer } = useStore();
+  const count = cart.reduce((n, i) => n + i.qty, 0);
+  if (!isCustomer) return <span className="icon-btn" />;
   return (
     <Link to="/cart" className="icon-btn" aria-label={`Cart, ${count} items`}>
       <ShoppingCart size={23} />
@@ -107,7 +113,7 @@ export function StockLabel({ stock }) {
 }
 
 export function ProductCard({ product }) {
-  const { wishlist, toggleWish } = useStore();
+  const { wishlist, toggleWish, isCustomer } = useStore();
   const wished = wishlist.includes(product._id);
   const off = discount(product);
   return (
@@ -119,9 +125,11 @@ export function ProductCard({ product }) {
         <p className="meta"><Rating value={product.rating} count={product.ratingCount} /><StockLabel stock={product.stock} /></p>
       </Link>
       {off > 0 && <span className="off">{off}% OFF</span>}
-      <button className="heart" onClick={() => toggleWish(product._id)} aria-pressed={wished} aria-label={`Wishlist ${product.name}`}>
-        <Heart size={18} fill={wished ? '#d32f2f' : 'none'} stroke={wished ? '#d32f2f' : 'currentColor'} />
-      </button>
+      {isCustomer && (
+        <button className="heart" onClick={() => toggleWish(product._id)} aria-pressed={wished} aria-label={`Wishlist ${product.name}`}>
+          <Heart size={18} fill={wished ? '#d32f2f' : 'none'} stroke={wished ? '#d32f2f' : 'currentColor'} />
+        </button>
+      )}
     </article>
   );
 }

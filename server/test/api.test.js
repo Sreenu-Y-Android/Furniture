@@ -260,3 +260,16 @@ test('blocking a user takes effect immediately', async () => {
   await ok(`/admin/users/${user._id}`, { token: t.admin, body: { blocked: true } });
   assert.equal((await call('/orders', { token: t.other })).status, 401);
 });
+
+test('dealer and admin accounts cannot shop', async () => {
+  const item = (await ok('/products'))[0];
+  for (const token of [t.dealer, t.admin]) {
+    for (const [path, body] of [
+      ['/orders', { items: [{ productId: item._id, qty: 1 }], address }],
+      ['/threads', { productId: item._id, message: 'Hi' }],
+      ['/appointments', {}],
+      ['/custom-requests', {}],
+      [`/products/${item._id}/reviews`, { rating: 5 }],
+    ]) assert.equal((await call(path, { token, body })).status, 403, path);
+  }
+});

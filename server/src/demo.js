@@ -9,8 +9,9 @@ export async function seedDemoAccounts() {
     (await User.findOne({ email }))
     || User.create({ email, name, role, phone: '9000000000', passwordHash: await bcrypt.hash(DEMO_PASSWORD, 10) });
 
+  await account('customer@demo.local', 'Demo Customer', 'customer');
   await account('admin@demo.local', 'Demo Admin', 'admin');
   const owner = await account('dealer@demo.local', 'Demo Dealer', 'customer');
   await Dealer.updateOne({ slug: 'sri-sai', owner: null }, { owner: owner._id });
-  console.log(`Demo sign-ins: admin@demo.local / dealer@demo.local, password ${DEMO_PASSWORD}`);
+  console.log(`Demo sign-ins: customer@demo.local / dealer@demo.local / admin@demo.local, password ${DEMO_PASSWORD}`);
 }

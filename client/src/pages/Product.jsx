@@ -8,7 +8,7 @@ import { ProductCard, Rating, SectionHead, Status, StockLabel, TopBar } from '..
 export const directionsUrl = (d) => `https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}`;
 
 function Reviews({ productId, reviews, onSaved }) {
-  const { user, setToast } = useStore();
+  const { user, setToast, isCustomer } = useStore();
   const [stars, setStars] = useState(0);
   const [body, setBody] = useState('');
 
@@ -36,7 +36,7 @@ function Reviews({ productId, reviews, onSaved }) {
           {r.text && <p>{r.text}</p>}
         </div>
       ))}
-      {user ? (
+      {!isCustomer ? null : user ? (
         <form onSubmit={submit}>
           <div className="stars" role="radiogroup" aria-label="Your rating">
             {[1, 2, 3, 4, 5].map((n) => (
@@ -59,7 +59,7 @@ function Reviews({ productId, reviews, onSaved }) {
 
 export default function ProductPage() {
   const { id } = useParams();
-  const { query, addToCart, cart, wishlist, toggleWish, compare, toggleCompare, viewed, user, setToast, t } = useStore();
+  const { query, addToCart, cart, wishlist, toggleWish, compare, toggleCompare, viewed, user, setToast, t, isCustomer } = useStore();
   const { data, loading, error, reload } = useApi(`/products/${id}?${query}`);
   const navigate = useNavigate();
   const [message, setMessage] = useState(null);
@@ -107,9 +107,11 @@ export default function ProductPage() {
       <section className="pad">
         <div className="title-row">
           <h2>{p.name}</h2>
-          <button className="icon-btn" onClick={() => toggleWish(p._id)} aria-pressed={wished} aria-label="Wishlist">
-            <Heart size={22} fill={wished ? '#d32f2f' : 'none'} stroke={wished ? '#d32f2f' : 'currentColor'} />
-          </button>
+          {isCustomer && (
+            <button className="icon-btn" onClick={() => toggleWish(p._id)} aria-pressed={wished} aria-label="Wishlist">
+              <Heart size={22} fill={wished ? '#d32f2f' : 'none'} stroke={wished ? '#d32f2f' : 'currentColor'} />
+            </button>
+          )}
           <button className="icon-btn" onClick={share} aria-label="Share"><Share2 size={20} /></button>
         </div>
         <p className="price big">
@@ -118,10 +120,10 @@ export default function ProductPage() {
         <p className="meta"><Rating value={p.rating} count={p.ratingCount} /><StockLabel stock={p.stock} /></p>
         <p className="muted">GST, delivery and installation are shown in your cart before you pay. Delivery in about {p.deliveryDays} days.</p>
         <p>{p.description}</p>
-        <div className="btn-row">
+        {isCustomer && <div className="btn-row">
           <button className="btn ghost" onClick={() => toggleCompare(p._id)}><GitCompare size={15} /> {compare.includes(p._id) ? 'Remove from compare' : 'Compare'}</button>
           {compare.length > 1 && <Link className="btn ghost" to="/compare">View comparison ({compare.length})</Link>}
-        </div>
+        </div>}
         <dl className="specs">
           {[['Material', p.material], ['Brand', p.brand], ['Colour', p.colour], ['Size (W × D × H)', p.dimensions], ['Warranty', p.warranty],
             ['Installation', p.installationCharge ? inr(p.installationCharge) : 'Not needed']].filter(([, v]) => v).map(([k, v]) => (
@@ -137,8 +139,12 @@ export default function ProductPage() {
           <p><span className={p.dealer.isOpen ? 'green' : 'red'}>{p.dealer.isOpen ? 'Open now' : 'Closed now'}</span> · {p.dealer.opensAt}–{p.dealer.closesAt}</p>
           <div className="btn-row">
             <a className="btn ghost" href={directionsUrl(p.dealer)} target="_blank" rel="noreferrer"><Navigation size={15} /> Directions</a>
-            <button className="btn ghost" onClick={() => (user ? setMessage('') : navigate('/profile'))}><MessageSquare size={15} /> Ask dealer</button>
-            <Link className="btn ghost" to={`/store/${p.dealer._id}?visit=1`}><CalendarDays size={15} /> Book visit</Link>
+            {isCustomer && (
+              <>
+                <button className="btn ghost" onClick={() => (user ? setMessage('') : navigate('/profile'))}><MessageSquare size={15} /> Ask dealer</button>
+                <Link className="btn ghost" to={`/store/${p.dealer._id}?visit=1`}><CalendarDays size={15} /> Book visit</Link>
+              </>
+            )}
           </div>
           {message !== null && (
             <form onSubmit={send}>
@@ -158,7 +164,7 @@ export default function ProductPage() {
         </>
       )}
 
-      <div className="action-bar">
+      {isCustomer && <div className="action-bar">
         {p.stock ? (
           <>
             <button className="btn ghost" onClick={() => addToCart(p._id)}>{t('Add to Cart')}</button>
@@ -170,7 +176,7 @@ export default function ProductPage() {
             <button className="btn" onClick={notifyMe}><Bell size={15} /> Notify me</button>
           </>
         )}
-      </div>
+      </div>}
     </main>
   );
 }

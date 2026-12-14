@@ -96,7 +96,7 @@ function BookVisit({ dealerId }) {
 
 export function StorePage() {
   const { id } = useParams();
-  const { query } = useStore();
+  const { query, isCustomer } = useStore();
   const [params, setParams] = useSearchParams();
   const { data, loading, error } = useApi(`/dealers/${id}?${query}`);
   if (!data) return <main><TopBar title="Store" /><Status loading={loading} error={error} /></main>;
@@ -113,10 +113,10 @@ export function StorePage() {
         <p>{d.description}</p>
         <div className="btn-row">
           <a className="btn ghost" href={directionsUrl(d)} target="_blank" rel="noreferrer"><Navigation size={15} /> Directions</a>
-          <button className="btn ghost" onClick={() => setParams(params.get('visit') ? {} : { visit: '1' }, { replace: true })}>Book a visit</button>
+          {isCustomer && <button className="btn ghost" onClick={() => setParams(params.get('visit') ? {} : { visit: '1' }, { replace: true })}>Book a visit</button>}
         </div>
       </section>
-      {params.get('visit') && <BookVisit dealerId={d._id} />}
+      {isCustomer && params.get('visit') && <BookVisit dealerId={d._id} />}
       <div className="grid">{products.map((p) => <ProductCard key={p._id} product={p} />)}</div>
     </main>
   );

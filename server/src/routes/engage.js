@@ -4,7 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import { isValidObjectId } from 'mongoose';
 import { Appointment, Category, CustomRequest, Dealer, Image, Notification, Order, Product, Review, Thread, User } from '../models.js';
 import { webPushConfig } from '../push.js';
-import { HttpError, notify, notifyDealer, requireAuth, text, today } from '../util.js';
+import { HttpError, notify, notifyDealer, requireAuth, requireCustomer, text, today } from '../util.js';
 import { liveProducts } from './catalog.js';
 
 export const engage = Router();
@@ -20,7 +20,7 @@ async function shiftRating(productId, addStars, addCount) {
 }
 export { shiftRating };
 
-engage.post('/products/:id/reviews', requireAuth, async (req, res) => {
+engage.post('/products/:id/reviews', requireAuth, requireCustomer, async (req, res) => {
   const rating = Number(req.body?.rating);
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new HttpError(400, 'Choose 1 to 5 stars');
   const product = isValidObjectId(req.params.id)
@@ -41,7 +41,7 @@ engage.post('/products/:id/reviews', requireAuth, async (req, res) => {
 
 /* ---------- Private dealer chat ---------- */
 
-engage.post('/threads', requireAuth, async (req, res) => {
+engage.post('/threads', requireAuth, requireCustomer, async (req, res) => {
   const message = text(req.body?.message, 1000);
   if (!message) throw new HttpError(400, 'Write a message to the dealer');
   const product = isValidObjectId(req.body?.productId)
@@ -89,7 +89,7 @@ engage.post('/threads/:id/messages', requireAuth, async (req, res) => {
 
 /* ---------- Showroom and measurement visits ---------- */
 
-engage.post('/appointments', requireAuth, async (req, res) => {
+engage.post('/appointments', requireAuth, requireCustomer, async (req, res) => {
   const b = req.body || {};
   const dealer = isValidObjectId(b.dealerId) && (await Dealer.findOne({ _id: b.dealerId, status: 'approved' }));
   if (!dealer) throw new HttpError(404, 'Store not found');
@@ -127,7 +127,7 @@ engage.post('/appointments/:id/cancel', requireAuth, async (req, res) => {
 
 /* ---------- Custom furniture requests ---------- */
 
-engage.post('/custom-requests', requireAuth, async (req, res) => {
+engage.post('/custom-requests', requireAuth, requireCustomer, async (req, res) => {
   const b = req.body || {};
   if (!(await Category.exists({ slug: text(b.category, 30) }))) throw new HttpError(400, 'Choose a furniture type');
   if (!/^[6-9]\d{9}$/.test(text(b.phone, 15))) throw new HttpError(400, 'Enter a 10-digit mobile number');

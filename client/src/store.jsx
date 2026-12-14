@@ -25,6 +25,10 @@ function usePersisted(key, initial) {
   return [value, setValue];
 }
 
+// Each role has its own screens. A dealer counts as one only once approved.
+export const roleOf = (user) => (user?.role === 'admin' ? 'admin' : user?.dealer?.status === 'approved' ? 'dealer' : 'customer');
+export const HOME = { admin: '/admin', dealer: '/dealer', customer: '/' };
+
 const Store = createContext(null);
 export const useStore = () => useContext(Store);
 
@@ -40,6 +44,8 @@ export function StoreProvider({ children }) {
   const [compare, setCompare] = usePersisted('fh.compare', []);
   const [user, setUser] = useState(null);
   const [unread, setUnread] = useState(0);
+  // False until a saved sign-in has been checked, so screens don't flash the wrong role.
+  const [ready, setReady] = useState(() => !localStorage.getItem('fh.token'));
   const { pathname } = useLocation();
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
@@ -74,7 +80,8 @@ export function StoreProvider({ children }) {
     if (!localStorage.getItem('fh.token')) return;
     api('/auth/me')
       .then((me) => { setUser(me); setWishlist(me.wishlist); })
-      .catch((e) => e.status === 401 && logout());
+      .catch((e) => e.status === 401 && logout())
+      .finally(() => setReady(true));
   }, [logout, setWishlist]);
 
   const login = ({ token, user: me }) => {
@@ -131,7 +138,8 @@ export function StoreProvider({ children }) {
     recent, viewed,
     voiceLang, setVoiceLang,
     seenNotices, setSeenNotices,
-    user, login, logout,
+    user, login, logout, ready,
+    role: roleOf(user), isCustomer: roleOf(user) === 'customer',
     toast, setToast,
   };
   return <Store.Provider value={value}>{children}</Store.Provider>;

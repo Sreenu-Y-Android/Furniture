@@ -14,10 +14,11 @@ Open http://localhost:5173. Local demo sign-ins (password `demo12345`):
 
 | Email | Role |
 |---|---|
+| `customer@demo.local` | Customer |
 | `admin@demo.local` | Admin |
 | `dealer@demo.local` | Dealer (owns Sri Sai Furniture) |
 
-Create a customer account from the Profile tab. These demo accounts are never created on Atlas.
+These demo accounts are never created on Atlas.
 
 ## Email codes (OTP)
 
@@ -109,3 +110,32 @@ Needs accounts or decisions from the business:
 Not built yet: live delivery tracking, calls, multiple branches, staff accounts, combo and timed
 offers, loyalty and referrals, GST tax invoices, warranty cards, phone support tools, AI and AR features.
 # Furniture
+
+## Roles
+
+| Role | Website | Mobile app |
+|---|---|---|
+| Guest | Browse | Browse |
+| Customer | Shop, orders, chat, visits | Shop, orders, chat, visits |
+| Dealer (approved) | Dealer portal | Dealer screens: dashboard, orders, products, enquiries, visits |
+| Admin | Admin dashboard | Not available |
+
+The server refuses orders, enquiries, visits and reviews from dealer and admin accounts.
+
+## Mobile app (Flutter)
+
+One app in `mobile/` for customers and dealers. It uses the same API as the website.
+
+```sh
+cd mobile
+flutter run                      # uses the live server
+flutter build apk --release      # signed with the debug key: for testing, not for the Play Store
+
+# Against a local server (npm run dev:local), from the Android emulator:
+flutter run --dart-define=API_BASE=http://10.0.2.2:5050/api
+flutter test                     # unit and widget tests
+flutter test integration_test --dart-define=API_BASE=http://10.0.2.2:5050/api
+```
+
+Not in the app yet: push notifications, custom/bulk requests, product comparison, writing reviews,
+voice search, Telugu and Hindi, invoices, and the dealer application form (use the website).

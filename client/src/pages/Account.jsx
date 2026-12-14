@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useApi } from '../api.js';
 import { PushToggle } from '../push.jsx';
-import { useStore } from '../store.jsx';
+import { HOME, roleOf, useStore } from '../store.jsx';
 import { Empty, ProductCard, SectionHead, Status, TopBar } from '../ui.jsx';
 
 export function Wishlist() {
@@ -25,7 +25,10 @@ const PURPOSE = { code: 'login', register: 'register', reset: 'reset' };
 // Password sign-in, or an emailed 6-digit code for sign-in, registration and reset.
 function AuthForm() {
   const { login, t } = useStore();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [mode, setMode] = useState('password');
+  const [kind, setKind] = useState('customer'); // chosen on the sign-up screen
   const [form, setForm] = useState({ name: '', phone: '', email: '', password: '' });
   const [sent, setSent] = useState(null); // set once a code has been requested
   const [code, setCode] = useState('');
@@ -62,7 +65,14 @@ function AuthForm() {
     e.preventDefault();
     if (mode !== 'password' && !sent) return sendCode();
     const path = { password: 'login', code: 'login-code', register: 'register', reset: 'reset' }[mode];
-    return run(async () => login(await api(`/auth/${path}`, { method: 'POST', body: { ...form, code } })));
+    return run(async () => {
+      const result = await api(`/auth/${path}`, { method: 'POST', body: { ...form, code } });
+      login(result);
+      const role = roleOf(result.user);
+      // A new dealer goes straight to the shop form; an admin must still approve it.
+      if (mode === 'register' && kind === 'dealer' && role === 'customer') navigate('/dealer');
+      else if (role !== 'customer' && !params.get('next')) navigate(HOME[role]);
+    });
   };
 
   const field = (name, label, extra) => (
@@ -81,6 +91,16 @@ function AuthForm() {
         <>
           {mode === 'register' && (
             <>
+              <fieldset className="choice">
+                <legend>Register as</legend>
+                {[['customer', 'Customer'], ['dealer', 'Dealer']].map(([value, label]) => (
+                  <label key={value} className={kind === value ? 'on' : ''}>
+                    <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} />
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+              {kind === 'dealer' && <p className="muted">Next you will add your shop details. An admin approves dealers before they can sell.</p>}
               {field('name', 'Full name', { required: true, autoComplete: 'name' })}
               {field('phone', 'Mobile number (optional)', { inputMode: 'numeric', autoComplete: 'tel' })}
             </>
@@ -121,7 +141,7 @@ function AuthForm() {
 }
 
 export function Profile() {
-  const { user, logout, voiceLang, setVoiceLang, lang, setLang, theme, setTheme, recent } = useStore();
+  const { user, logout, role, isCustomer, voiceLang, setVoiceLang, lang, setLang, theme, setTheme, recent } = useStore();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const recentProducts = useApi(recent.length ? `/products?ids=${recent.join(',')}` : null).data;
@@ -132,14 +152,17 @@ export function Profile() {
     if (user && next?.startsWith('/') && !next.startsWith('//')) navigate(next, { replace: true });
   }, [user, next, navigate]);
 
-  const links = [
-    ['/chats', MessageSquare, 'Messages'],
-    ['/visits', CalendarDays, 'My Visits'],
-    ['/custom', Ruler, 'Custom & Bulk Orders'],
-    ['/compare', GitCompare, 'Compare'],
-    ['/dealer', Store, user?.dealer ? `Dealer portal (${user.dealer.status})` : 'Sell on FurnitureHub'],
-    ...(user?.role === 'admin' ? [['/admin', LayoutDashboard, 'Admin dashboard']] : []),
-  ];
+  const links = {
+    customer: [
+      ['/chats', MessageSquare, 'Messages'],
+      ['/visits', CalendarDays, 'My Visits'],
+      ['/custom', Ruler, 'Custom & Bulk Orders'],
+      ['/compare', GitCompare, 'Compare'],
+      ['/dealer', Store, user?.dealer ? `Dealer portal (${user.dealer.status})` : 'Sell on FurnitureHub'],
+    ],
+    dealer: [['/dealer', Store, 'Dealer portal']],
+    admin: [['/admin', LayoutDashboard, 'Admin dashboard']],
+  }[role];
   const choose = (label, value, set, options) => (
     <label>{label}
       <select value={value} onChange={(e) => set(e.target.value)}>
@@ -169,7 +192,7 @@ export function Profile() {
         {choose('Voice search language', voiceLang, setVoiceLang, [['en-IN', 'English'], ['te-IN', 'తెలుగు (Telugu)'], ['hi-IN', 'हिन्दी (Hindi)']])}
         {choose('Appearance', theme, setTheme, [['light', 'Light'], ['dark', 'Dark']])}
       </div>
-      {recent.length > 0 && recentProducts && (
+      {isCustomer && recent.length > 0 && recentProducts && (
         <>
           <SectionHead title="Recently Viewed" />
           <div className="row3 scroll">{recent.map((id) => recentProducts.find((p) => p._id === id)).filter(Boolean).map((p) => <ProductCard key={p._id} product={p} />)}</div>

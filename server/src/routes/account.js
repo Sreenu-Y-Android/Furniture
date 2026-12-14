@@ -6,7 +6,7 @@ import { isValidObjectId } from 'mongoose';
 import { Dealer, Order, Product, User } from '../models.js';
 import { RETURN_DAYS, moveOrder } from '../orders.js';
 import { issueOtp, useOtp } from '../otp.js';
-import { HttpError, notifyDealer, requireAuth, signToken, text, today } from '../util.js';
+import { HttpError, notifyDealer, requireAuth, requireCustomer, signToken, text, today } from '../util.js';
 import { liveProducts } from './catalog.js';
 
 export const account = Router();
@@ -156,7 +156,7 @@ account.post('/quote', async (req, res) => {
   res.json({ items, breakdown });
 });
 
-account.post('/orders', requireAuth, async (req, res) => {
+account.post('/orders', requireAuth, requireCustomer, async (req, res) => {
   const a = req.body?.address || {};
   const address = {
     name: text(a.name, 80),

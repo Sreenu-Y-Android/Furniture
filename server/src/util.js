@@ -76,6 +76,14 @@ export async function requireDealer(req, res, next) {
   next();
 }
 
+// Ordering, enquiries, visits and reviews are for customer accounts only.
+export async function requireCustomer(req, res, next) {
+  if (req.user.role === 'admin' || (await Dealer.exists({ owner: req.userId, status: 'approved' }))) {
+    throw new HttpError(403, 'Use a customer account for this');
+  }
+  next();
+}
+
 export async function notify(userIds, title, body, link) {
   const ids = [userIds].flat().filter(Boolean);
   if (!ids.length) return;
