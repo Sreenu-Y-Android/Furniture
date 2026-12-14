@@ -63,6 +63,8 @@ export function authRoutes() {
     await useOtp(email, 'register', text(req.body?.code, 6));
     const user = await User.create({
       name, email, phone: text(req.body?.phone, 15), emailVerified: true, passwordHash: await bcrypt.hash(password, 10),
+      // Safe because the emailed code has just proved ownership of the address.
+      role: email === process.env.ADMIN_EMAIL?.toLowerCase() ? 'admin' : 'customer',
     });
     await signedIn(res, user, 201);
   });
