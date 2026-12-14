@@ -1,0 +1,17 @@
+{
+  "name": "furniturehub",
+  "private": true,
+  "scripts": {
+    "setup": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -k -n api,web \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "dev:local": "concurrently -k -n api,web \"npm run dev:local --prefix server\" \"npm run dev --prefix client\"",
+    "seed": "npm run seed --prefix server",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "test": "npm test --prefix server",
+    "create-admin": "npm run create-admin --prefix server --"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
