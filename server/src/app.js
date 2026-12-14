@@ -11,6 +11,8 @@ import { HttpError } from './util.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  // Behind a host's proxy, rate limits need the visitor's address, not the proxy's.
+  if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
   app.use(express.json({ limit: '50kb' }));
   app.use('/api', catalog, authRoutes(), account, engage, dealer, admin);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
