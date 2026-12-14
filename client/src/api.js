@@ -57,3 +57,15 @@ export async function uploadImage(file) {
   const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.85));
   return (await api('/images', { method: 'POST', body: blob })).url;
 }
+
+// True on laptop-sized screens; matches the breakpoint in styles.css.
+export function useDesktop() {
+  const media = window.matchMedia('(min-width: 900px)');
+  const [wide, setWide] = useState(media.matches);
+  useEffect(() => {
+    const change = () => setWide(media.matches);
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return wide;
+}

@@ -1,9 +1,9 @@
-import { Bell, ChevronDown, ChevronRight, MapPin, MapPinned, ShieldCheck, Sofa, Sparkles, Store, Tag, Truck, BadgePercent } from 'lucide-react';
+import { Bell, ChevronRight, MapPinned, ShieldCheck, Sofa, Sparkles, Store, Tag, Truck, BadgePercent } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useApi } from '../api.js';
-import { CITIES, useStore } from '../store.jsx';
-import { CartButton, ProductCard, SearchBar, SectionHead, Status, StoreCard } from '../ui.jsx';
+import { useApi, useDesktop } from '../api.js';
+import { useStore } from '../store.jsx';
+import { CartButton, LocationPicker, ProductCard, SearchBar, SectionHead, Status, StoreCard } from '../ui.jsx';
 
 const SLIDES = [
   { title: 'Home Makeover Deals', big: '40%', line: 'on Selected Furniture', to: '/products?offers=1' },
@@ -42,33 +42,13 @@ function Banner() {
   );
 }
 
-function LocationPicker() {
-  const { place, setPlace, setToast } = useStore();
-  const change = (name) => {
-    if (name !== 'gps') return setPlace(CITIES.find((c) => c.name === name) ?? place);
-    if (!navigator.geolocation) return setToast('Location is not available');
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => setPlace({ name: 'Current location', state: '', lat: coords.latitude, lng: coords.longitude }),
-      () => setToast('Allow location access to use GPS'),
-    );
-  };
-  return (
-    <label className="location">
-      <MapPin size={17} fill="#1f6b2c" stroke="#fff" />
-      <span>{place.name}{place.state && `, ${place.state}`}</span>
-      <ChevronDown size={15} />
-      <select value={place.name} onChange={(e) => change(e.target.value)} aria-label="Choose your location">
-        {place.name === 'Current location' && <option>Current location</option>}
-        {CITIES.map((c) => <option key={c.name}>{c.name}</option>)}
-        <option value="gps">📍 Use my current location</option>
-      </select>
-    </label>
-  );
-}
-
 export default function Home() {
   const { query, seenNotices, user, unread, t } = useStore();
   const { data, loading, error, reload } = useApi(`/home?${query}`);
+  const desktop = useDesktop();
+  const all = data ? [...data.popular, ...data.recommended] : [];
+  const popular = desktop ? all.slice(0, 5) : data?.popular;
+  const recommended = desktop ? all.slice(5) : data?.recommended;
 
   return (
     <main className="home">
@@ -127,10 +107,10 @@ export default function Home() {
           )}
 
           <SectionHead title="Popular Products" to="/products" />
-          <div className="row3">{data.popular.map((p) => <ProductCard key={p._id} product={p} />)}</div>
+          <div className="row3">{popular.map((p) => <ProductCard key={p._id} product={p} />)}</div>
 
           <SectionHead title="Recommended For You" lead={<Sparkles size={17} className="spark" />} />
-          <div className="row3 scroll">{data.recommended.map((p) => <ProductCard key={p._id} product={p} />)}</div>
+          <div className="row3 scroll">{recommended.map((p) => <ProductCard key={p._id} product={p} />)}</div>
         </>
       )}
     </main>

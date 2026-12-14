@@ -43,7 +43,8 @@ export function Cart() {
       {error && <Empty title={error.message}><button className="btn" onClick={() => setCart([])}>Empty cart</button></Empty>}
       {!error && !data && <Status loading />}
       {!error && data && (
-        <>
+        <div className="cart-layout">
+          <div>
           {data.items.filter((i) => cart.some((c) => c.productId === i.product)).map((i) => (
             <div className="list-item" key={i.product}>
               <img src={i.image} alt="" />
@@ -61,13 +62,16 @@ export function Cart() {
               </div>
             </div>
           ))}
+          </div>
+          <aside>
           <Breakdown breakdown={data.breakdown} />
           <div className="pad">
             {data.items.some((i) => i.qty > i.stock)
               ? <button className="btn wide" disabled>Reduce quantity to continue</button>
               : <Link className="btn wide" to="/checkout">{t('Proceed to Checkout')}</Link>}
           </div>
-        </>
+          </aside>
+        </div>
       )}
     </main>
   );

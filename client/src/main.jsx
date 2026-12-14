@@ -13,6 +13,7 @@ import ProductPage from './pages/Product.jsx';
 import { StorePage, Stores } from './pages/Stores.jsx';
 import { HOME, StoreProvider, useStore } from './store.jsx';
 import { BottomNav, Empty, Toast } from './ui.jsx';
+import { DesktopHeader, Footer } from './desktop.jsx';
 import './styles.css';
 
 function ScrollTop() {
@@ -35,7 +36,9 @@ function Shell({ children }) {
   const console = /^\/(dealer|admin)\b/.test(pathname);
   return (
     <div className={console ? 'app wide' : 'app'}>
+      <DesktopHeader />
       {children}
+      {!console && <Footer />}
       {!console && <BottomNav />}
       <Toast />
     </div>

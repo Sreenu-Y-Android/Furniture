@@ -103,6 +103,7 @@ export default function ProductPage() {
   return (
     <main>
       <TopBar title={p.name} />
+      <div className="product-layout">
       <div className="gallery">{p.images.map((src) => <img key={src} src={src} alt={p.name} />)}</div>
       <section className="pad">
         <div className="title-row">
@@ -154,16 +155,6 @@ export default function ProductPage() {
           )}
         </div>
       </section>
-
-      <Reviews productId={p._id} reviews={reviews} onSaved={reload} />
-
-      {similar.length > 0 && (
-        <>
-          <SectionHead title="Similar Products" />
-          <div className="row3 scroll">{similar.map((s) => <ProductCard key={s._id} product={s} />)}</div>
-        </>
-      )}
-
       {isCustomer && <div className="action-bar">
         {p.stock ? (
           <>
@@ -177,6 +168,17 @@ export default function ProductPage() {
           </>
         )}
       </div>}
+      </div>
+
+      <Reviews productId={p._id} reviews={reviews} onSaved={reload} />
+
+      {similar.length > 0 && (
+        <>
+          <SectionHead title="Similar Products" />
+          <div className="row3 scroll">{similar.map((s) => <ProductCard key={s._id} product={s} />)}</div>
+        </>
+      )}
+
     </main>
   );
 }

@@ -52,7 +52,9 @@ export function Listing() {
     <main>
       <TopBar title={title} />
       <SearchBar key={params.get('q') || ''} initial={params.get('q') || ''} />
+      <div className="listing">
       <div className="filters">
+        <h3>Filters</h3>
         {select('sort', 'Sort', [['popular', 'Popular'], ['new', 'Newest'], ['price-asc', 'Price: low to high'], ['price-desc', 'Price: high to low'], ['rating', 'Top rated']])}
         {select('category', 'Type', categories?.map((c) => [c.slug, c.name]) || [])}
         {select('maxPrice', 'Price', [10000, 20000, 30000, 50000].map((n) => [n, `Under ₹${n.toLocaleString('en-IN')}`]))}
@@ -62,6 +64,7 @@ export function Listing() {
         {toggle('inStock', 'In stock')}
         {toggle('offers', 'On offer')}
       </div>
+      <div className="results">
       <Status loading={loading} error={error} />
       {data && (data.length ? (
         <div className="grid">{data.map((p) => <ProductCard key={p._id} product={p} />)}</div>
@@ -70,6 +73,8 @@ export function Listing() {
           <button className="btn" onClick={() => setParams({})}>Clear search and filters</button>
         </Empty>
       ))}
+      </div>
+      </div>
     </main>
   );
 }

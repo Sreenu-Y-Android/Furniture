@@ -1,8 +1,8 @@
-import { ArrowLeft, Bell, Box, ChevronRight, Heart, Home, LayoutDashboard, LayoutGrid, Mic, Search, ShoppingCart, Star, User } from 'lucide-react';
+import { ArrowLeft, Bell, Box, ChevronDown, ChevronRight, Heart, Home, LayoutDashboard, LayoutGrid, MapPin, Mic, Search, ShoppingCart, Star, User } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { discount, inr } from './api.js';
-import { HOME, useStore } from './store.jsx';
+import { CITIES, HOME, useStore } from './store.jsx';
 
 export function BottomNav() {
   const { t, role } = useStore();
@@ -26,6 +26,30 @@ export function BottomNav() {
         </NavLink>
       ))}
     </nav>
+  );
+}
+
+export function LocationPicker() {
+  const { place, setPlace, setToast } = useStore();
+  const change = (name) => {
+    if (name !== 'gps') return setPlace(CITIES.find((c) => c.name === name) ?? place);
+    if (!navigator.geolocation) return setToast('Location is not available');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => setPlace({ name: 'Current location', state: '', lat: coords.latitude, lng: coords.longitude }),
+      () => setToast('Allow location access to use GPS'),
+    );
+  };
+  return (
+    <label className="location">
+      <MapPin size={17} fill="#1f6b2c" stroke="#fff" />
+      <span>{place.name}{place.state && `, ${place.state}`}</span>
+      <ChevronDown size={15} />
+      <select value={place.name} onChange={(e) => change(e.target.value)} aria-label="Choose your location">
+        {place.name === 'Current location' && <option>Current location</option>}
+        {CITIES.map((c) => <option key={c.name}>{c.name}</option>)}
+        <option value="gps">📍 Use my current location</option>
+      </select>
+    </label>
   );
 }
 
