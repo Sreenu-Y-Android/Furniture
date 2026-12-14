@@ -91,7 +91,7 @@ function AuthForm() {
         </>
       ) : (
         <>
-          <p>{mode === 'register' ? 'We emailed a 6-digit code to ' : 'If an account exists, we emailed a 6-digit code to '}<b>{form.email}</b>.</p>
+          <p>{sent.devCode ? 'Enter the 6-digit code for ' : mode === 'register' ? 'We emailed a 6-digit code to ' : 'If an account exists, we emailed a 6-digit code to '}<b>{form.email}</b>.</p>
           {sent.devCode && <p className="card">Email is not set up yet (local mode). Your code is <b>{sent.devCode}</b>.</p>}
           <input
             name="code" className="otp" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
