@@ -242,6 +242,11 @@ textarea { margin: 8px 0; }
 .btn.file { cursor: pointer; position: relative; }
 .btn.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
+/* Line breaks as in the design (English). */
+:lang(en) .promos b { width: min-content; }
+:lang(en) .pills a:nth-child(2) span { max-width: 5em; }
+:lang(en) .pills a:nth-child(3) span { max-width: 6.6em; }
+
 /* Telugu and Hindi run wider than English. */
 :lang(te) .promos b, :lang(hi) .promos b { font-size: 10px; }
 :lang(te) .promos small, :lang(hi) .promos small { font-size: 7.5px; }
