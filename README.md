@@ -59,6 +59,15 @@ npm run dev
 
 Production: `npm run build && npm start` (port 5050), behind HTTPS.
 
+## Deploy
+
+- **API on Render:** New → Blueprint → this repository (`render.yaml`). Fill in the values it asks for, and
+  upload the Firebase key as a Secret File named `firebase-service-account.json`.
+- **Web on Vercel:** import this repository with **Root Directory** `client`. `client/vercel.json` forwards
+  `/api` to the Render service; change the address there if Render gave a different one.
+- **Atlas:** allow Render's outbound IP addresses under Network Access.
+- Registration needs `BREVO_API_KEY` and `MAIL_FROM`: hosted servers do not show codes on screen.
+
 ## Test
 
 ```bash

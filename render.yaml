@@ -1,0 +1,34 @@
+# Render Blueprint for the API. Values marked "sync: false" are typed into Render, never committed.
+services:
+  - type: web
+    name: furniturehub-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/categories
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_NAME
+        value: furniturehub
+      - key: SEED_DEMO # adds the sample catalogue if it is missing
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ADMIN_EMAIL # the account with this verified email becomes admin
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: FIREBASE_WEB_CONFIG
+        sync: false
+      - key: FIREBASE_VAPID_KEY
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT # upload the key as a Render "Secret File"
+        value: /etc/secrets/firebase-service-account.json
